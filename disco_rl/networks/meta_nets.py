@@ -90,7 +90,12 @@ class LSTM(MetaNet):
 
     # Inputs have shapes of [T+1, B, ...]
     logits = inputs.agent_out['logits']
-    assert isinstance(logits, chex.Array)
+    # Accept JAX tracers while still rejecting non-array-like values.
+    if not _has_shape_attr(logits):
+      raise TypeError(
+          'Expected array-like logits with a `shape` attribute, got '
+          f'{type(logits)}.'
+      )
     _, batch_size, num_actions = logits.shape
 
     # Construct inputs for the meta network.
@@ -341,12 +346,16 @@ def _multiplicative_interaction(
     x: chex.Array, y: chex.Array, initializer: hk.initializers.Initializer
 ) -> chex.Array:
   """Returns out = x * Linear(y) if y is not None. Otherwise, returns x."""
-  if isinstance(y, chex.Array) and y.shape:  # not scalar
+  if _has_shape_attr(y) and y.shape:  # not scalar
     # Condition on rnn_state via multiplicative interaction.
     y_embed = hk.Linear(x.shape[-1], w_init=initializer)(y)
     return jnp.multiply(x, y_embed)
   else:
     return x
+
+
+def _has_shape_attr(x: Any) -> bool:
+  return hasattr(x, 'shape')
 
 
 def _batch_mlp(
