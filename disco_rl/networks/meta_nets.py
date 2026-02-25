@@ -238,7 +238,7 @@ def _multi_level_extract_by_attr_or_key(x: Any, keys: str) -> Any:
     else:
       try:
         return x[key]
-      except:
+      except Exception:
         raise KeyError(f'Input {x} has no attr or key {key}. {keys}') from None
 
   processed_keys = []
